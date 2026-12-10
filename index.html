@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wardrobe &amp; Home Price Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen pb-16">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-[#09090b]/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight text-white">Wardrobe &amp; Home Tracker</h1>
+        <p class="text-xs text-zinc-400">AUD Retail Monitor &bull; Thursdays 9:00 AM Check</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openItemModal()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shrink-0">
+          <span>+</span> Add Item
+        </button>
+        <div class="relative">
+          <button onclick="toggleToolsMenu(event)" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-zinc-200 font-medium text-xs px-3 py-2 rounded-lg transition flex items-center gap-1 shrink-0">
+            Tools <span>&#9662;</span>
+          </button>
+          <div id="toolsMenu" class="hidden absolute right-0 mt-1.5 w-44 bg-zinc-900 border border-zinc-700 rounded-xl shadow-2xl py-1.5 z-40 text-xs">
+            <button onclick="exportCSV()" class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-zinc-200">Export CSV</button>
+            <button onclick="exportJSON()" class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-zinc-200">Export JSON Backup</button>
+            <label class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-zinc-200 block cursor-pointer">
+              Import JSON Backup
+              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+            </label>
+            <div class="border-t border-zinc-800 my-1"></div>
+            <button onclick="resetDefaults()" class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-rose-400">Reset Default Items</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single Non-Overlapping Scrollable Category Tab Bar -->
+    <div class="max-w-4xl mx-auto mt-3 pt-2.5 border-t border-zinc-800/60">
+      <div id="categoryTabs" class="flex flex-nowrap items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-4xl mx-auto px-4 pt-4">
+
+    <!-- Shopping View -->
+    <div id="shoppingView">
+      <!-- Sub-Group Pills + Filter Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-4">
+        <div id="subGroupPills" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <!-- Populated by JS -->
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="dealsOnlyBtn" onclick="toggleDealsOnly()" class="px-3 py-1.5 rounded-full text-xs font-medium border border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500 transition shrink-0 flex items-center gap-1.5">
+            <span id="dealsDot" class="w-2 h-2 rounded-full bg-zinc-500"></span> Deals Only
+          </button>
+          <div class="relative flex-1 sm:w-56">
+            <input id="searchInput" type="text" oninput="renderApp()" placeholder="Filter item, badge, store..." class="w-full bg-zinc-900 border border-zinc-800 focus:border-emerald-500 rounded-full px-3.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Grouped Item Sections -->
+      <div id="itemsContainer" class="space-y-6">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <!-- Separate Buying Guides View -->
+    <div id="guidesView" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-white">Buying &amp; Fabric Guides</h2>
+          <p class="text-xs text-zinc-400">Non-iron comparison notes, sleeve sizing &amp; AU sale cycles</p>
+        </div>
+        <button onclick="openGuideModal()" class="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-emerald-400 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+          + Add Guide Note
+        </button>
+      </div>
+      <div id="guidesContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+
+    <footer class="mt-10 pt-4 border-t border-zinc-900 text-center text-[11px] text-zinc-500">
+      All prices in AUD ($). Updates save automatically to your browser's local storage.
+    </footer>
+  </main>
+
+  <!-- Slide-Over Details Drawer -->
+  <div id="detailsDrawerBackdrop" onclick="closeDetailsDrawer()" class="hidden fixed inset-0 bg-black/75 backdrop-blur-xs z-40"></div>
+  <aside id="detailsDrawer" class="hidden fixed top-0 right-0 h-full w-full max-w-md bg-[#121215] border-l border-zinc-800 z-50 flex flex-col shadow-2xl">
+    <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+      <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Item Details &amp; History</span>
+      <button onclick="closeDetailsDrawer()" class="text-zinc-400 hover:text-white text-lg px-2">&times;</button>
+    </div>
+    <div id="detailsDrawerContent" class="p-5 overflow-y-auto flex-1 space-y-5">
+      <!-- Populated by JS -->
+    </div>
+  </aside>
+
+  <!-- Add / Edit Item Modal -->
+  <div id="itemModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#121215] border border-zinc-800 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+        <h3 id="itemModalTitle" class="text-sm font-bold text-white">Add Tracked Item</h3>
+        <button onclick="closeItemModal()" class="text-zinc-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <form id="itemForm" onsubmit="saveItem(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="editItemId" />
+        <div>
+          <label class="block text-zinc-400 mb-1">Item Name *</label>
+          <input id="fName" required type="text" placeholder="e.g., Uniqlo Super Non-Iron Jersey Slim Shirt" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-zinc-400 mb-1">Category *</label>
+            <select id="fCategory" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Sub-Group (e.g., Shirts, Trousers) *</label>
+            <input id="fGroup" required type="text" placeholder="Shirts" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-zinc-400 mb-1">Store *</label>
+            <input id="fStore" required type="text" placeholder="Uniqlo AU" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Size / Fit</label>
+            <input id="fSize" type="text" placeholder="Size M / Waist 28" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-zinc-400 mb-1">Current Price (AUD) *</label>
+            <input id="fCurrent" required type="number" step="0.01" placeholder="59.90" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-zinc-400 mb-1">Target Buy Price (AUD) *</label>
+            <input id="fTarget" required type="number" step="0.01" placeholder="49.90" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Up-Front Comparison Badges (comma-separated)</label>
+          <input id="fBadges" type="text" placeholder="100% Zero-Iron, Best for Office, No Sleeve Cut" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Product Link (optional)</label>
+          <input id="fUrl" type="url" placeholder="https://www.uniqlo.com/au/..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Detailed Notes (shown in Details drawer)</label>
+          <textarea id="fNotes" rows="3" placeholder="Fabric blend, washing instructions, alteration info..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeItemModal()" class="px-3.5 py-2 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 text-zinc-950 font-semibold hover:bg-emerald-400">Save Item</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Price Update Modal -->
+  <div id="priceModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#121215] border border-zinc-800 rounded-2xl w-full max-w-xs p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+        <h3 class="text-sm font-bold text-white">Update Price (AUD)</h3>
+        <button onclick="closePriceModal()" class="text-zinc-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <form onsubmit="submitPriceUpdate(event)" class="space-y-3 text-xs">
+        <input type="hidden" id="priceItemId" />
+        <p id="priceItemName" class="text-zinc-300 font-medium"></p>
+        <div>
+          <label class="block text-zinc-400 mb-1">New Price ($ AUD)</label>
+          <input id="newPriceInput" required type="number" step="0.01" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-emerald-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closePriceModal()" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Cancel</button>
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-semibold">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Guide Modal -->
+  <div id="guideModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#121215] border border-zinc-800 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 pb-2.5">
+        <h3 class="text-sm font-bold text-white">Add Buying Guide Note</h3>
+        <button onclick="closeGuideModal()" class="text-zinc-400 hover:text-white text-lg">&times;</button>
+      </div>
+      <form onsubmit="saveGuide(event)" class="space-y-3 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-1">Title *</label>
+          <input id="gTitle" required type="text" placeholder="e.g., Bedsheet Thread Count & Weave Guide" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Tag *</label>
+          <input id="gTag" required type="text" placeholder="Home & Bedding" class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-1">Summary Points *</label>
+          <textarea id="gBody" required rows="4" placeholder="Key rules to check before buying..." class="w-full bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-zinc-100 outline-none focus:border-emerald-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeGuideModal()" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-300">Cancel</button>
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 text-zinc-950 font-semibold">Save Guide</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'wardrobe_home_tracker_v3';
+    let memoryFallback = null;
+
+    const DEFAULT_STATE = {
+      categories: ['My Clothes', 'Family Clothes', 'Home & Bedding'],
+      activeTab: 'My Clothes',
+      activeGroup: 'All',
+      dealsOnly: false,
+      items: [
+        {
+          id: 'sh-1',
+          name: 'Uniqlo Super Non-Iron Jersey Slim Fit Shirt',
+          category: 'My Clothes',
+          group: 'Shirts',
+          store: 'Uniqlo AU',
+          size: 'Slim Fit (Alpha S/M/L)',
+          currentPrice: 59.90,
+          targetPrice: 49.90,
+          badges: ['100% Zero-Iron', 'Best for Office', 'No Sleeve Cut'],
+          url: 'https://www.uniqlo.com/au/en/',
+          notes: '51% Polyester / 49% Cotton fine knit. Outperforms the 100% cotton woven version for zero-iron reliability—hang dry and wear with zero creases. Very breathable and stretchy for desk work. Fixed sleeve length per alpha size.',
+          history: [
+            { date: '2026-11-19', price: 59.90 },
+            { date: '2026-12-03', price: 49.90 },
+            { date: '2026-12-10', price: 59.90 }
+          ]
+        },
+        {
+          id: 'sh-2',
+          name: 'Uniqlo Super Non-Iron Slim Fit Shirt (100% Cotton)',
+          category: 'My Clothes',
+          group: 'Shirts',
+          store: 'Uniqlo AU',
+          size: 'Slim Fit (Alpha S/M/L)',
+          currentPrice: 59.90,
+          targetPrice: 49.90,
+          badges: ['80% Non-Iron', 'Good for Office', 'No Sleeve Cut'],
+          url: 'https://www.uniqlo.com/au/en/',
+          notes: '100% Cotton woven broadcloth. Sharper traditional dress-shirt collar and subtle sheen, but heavy spin cycles can leave light creases needing a quick touch-up. Fixed sleeve length.',
+          history: [
+            { date: '2026-11-19', price: 59.90 },
+            { date: '2026-12-10', price: 59.90 }
+          ]
+        },
+        {
+          id: 'sh-3',
+          name: 'Charles Tyrwhitt Non-Iron Poplin / Twill Shirt',
+          category: 'My Clothes',
+          group: 'Shirts',
+          store: 'Charles Tyrwhitt AU',
+          size: 'Custom Collar & Sleeve (Slim)',
+          currentPrice: 69.95,
+          targetPrice: 54.95,
+          badges: ['90% Non-Iron', 'Best for Office', 'Custom Sleeve Length'],
+          url: 'https://www.charlestyrwhitt.com/au/',
+          notes: '100% Cotton with heavy non-iron finish. Allows exact neck and longer sleeve selection (e.g., 38cm collar / 86cm-89cm sleeve). Watch for 4-for-$219 or $54.95 multi-buy promos.',
+          history: [
+            { date: '2026-11-26', price: 79.95 },
+            { date: '2026-12-10', price: 69.95 }
+          ]
+        },
+        {
+          id: 'sh-4',
+          name: 'Van Heusen Euro / Tailored Non-Iron Plain Shirt',
+          category: 'My Clothes',
+          group: 'Shirts',
+          store: 'Myer / Van Heusen AU',
+          size: 'Custom Neck & Sleeve',
+          currentPrice: 59.95,
+          targetPrice: 39.95,
+          badges: ['85% Non-Iron', 'Good for Office', 'Custom Sleeve Length'],
+          url: 'https://www.myer.com.au/',
+          notes: 'Cotton-rich non-iron weave with exact neck/sleeve sizing. Regularly drops to $39.95 during Myer weekend sales.',
+          history: [
+            { date: '2026-11-26', price: 69.95 },
+            { date: '2026-12-10', price: 59.95 }
+          ]
+        },
+        {
+          id: 'tr-1',
+          name: 'Uniqlo Miracle Air Pants (Wool-Like / Cotton-Like)',
+          category: 'My Clothes',
+          group: 'Trousers / Pants',
+          store: 'Uniqlo AU (Parramatta)',
+          size: 'Waist 28 (No-Break Hem)',
+          currentPrice: 59.90,
+          targetPrice: 49.90,
+          badges: ['100% Zero-Iron', 'Best for Office', 'Free Hemming'],
+          url: 'https://www.uniqlo.com/au/en/',
+          notes: 'Ultra-lightweight breathable technical weave. Zero ironing required—wash, hang, and wear. Uniqlo Westfield Parramatta hems to exact no-break length for free (lock stitch) or $6 (blind stitch).',
+          history: [
+            { date: '2026-11-19', price: 59.90 },
+            { date: '2026-12-10', price: 59.90 }
+          ]
+        },
+        {
+          id: 'tr-2',
+          name: 'lululemon ABC Slim-Fit Trouser (Warpstreme)',
+          category: 'My Clothes',
+          group: 'Trousers / Pants',
+          store: 'lululemon AU',
+          size: 'Waist 28 / 30" Inseam',
+          currentPrice: 159.00,
+          targetPrice: 119.00,
+          badges: ['100% Zero-Iron', 'Best for Smart-Casual', 'Free Store Hemming'],
+          url: 'https://www.lululemon.com.au/',
+          notes: '4-way stretch Warpstreme fabric never wrinkles, breathes well in Sydney summers, and includes complimentary hemming at lululemon stores.',
+          history: [
+            { date: '2026-11-19', price: 159.00 },
+            { date: '2026-12-10', price: 159.00 }
+          ]
+        },
+        {
+          id: 'tr-3',
+          name: 'Van Heusen Travel Suit Trouser (Wool Blend)',
+          category: 'My Clothes',
+          group: 'Trousers / Pants',
+          store: 'Myer / Van Heusen AU',
+          size: 'Waist 28 / 76cm',
+          currentPrice: 119.00,
+          targetPrice: 79.00,
+          badges: ['90% Non-Iron', 'Best for Formal Office', 'Tailor Hem'],
+          url: 'https://www.myer.com.au/',
+          notes: 'Crease-resistant wool/polyester travel suiting fabric with sharp permanent front crease. Best bought during Myer 30-40% off suiting events.',
+          history: [
+            { date: '2026-11-26', price: 129.00 },
+            { date: '2026-12-10', price: 119.00 }
+          ]
+        }
+      ],
+      guides: [
+        {
+          id: 'g-1',
+          tag: 'Shirts Comparison',
+          title: 'Uniqlo Jersey vs. 100% Cotton Woven',
+          body: 'Choose Uniqlo Super Non-Iron Jersey (51% Poly / 49% Cotton knit) if you want true 100% zero-iron convenience and stretch—it bounces back straight off the hanger. Choose the 100% Cotton Woven version only if you want a stiffer formal collar under a suit jacket, as heavy washing still leaves light creases.'
+        },
+        {
+          id: 'g-2',
+          tag: 'Sleeve & Pant Alterations',
+          title: 'How Uniqlo vs. Charles Tyrwhitt Handle Lengths',
+          body: 'Uniqlo Australia offers FREE lock-stitch pant hemming ($6 blind stitch) on trousers $39.90+ in-store (e.g., Westfield Parramatta), so getting a clean no-break hem on Waist 28 Miracle Air pants is effortless. However, Uniqlo does NOT alter shirt sleeves. For longer sleeves with a slim torso, buy Charles Tyrwhitt or Van Heusen by exact collar & sleeve cm.'
+        },
+        {
+          id: 'g-3',
+          tag: 'Trouser Fabrics',
+          title: 'Zero-Iron Pant Fabrics to Prioritise',
+          body: 'Skip 100% cotton chinos—even "non-iron" cotton chinos crease behind the knees after sitting all day. Stick to technical polyester weaves (Uniqlo Miracle Air, lululemon Warpstreme) or wool-poly travel suiting blends.'
+        },
+        {
+          id: 'g-4',
+          tag: 'AU Price Cycles',
+          title: 'When to Hit Buy in Australia',
+          body: 'Uniqlo rotates limited-time offers ($10 off shirts/pants) every Thursday morning. Charles Tyrwhitt multi-buy promos drop shirts to ~$54.95 AUD. Myer discounts Van Heusen shirts and travel trousers by 30-40% roughly every 3-4 weeks.'
+        }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      if (memoryFallback) return memoryFallback;
+      memoryFallback = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      return memoryFallback;
+    }
+
+    function saveState(state) {
+      memoryFallback = state;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let appState = loadState();
+
+    function getBadgeStyle(badge) {
+      const b = badge.toLowerCase();
+      if (b.includes('100%') || b.includes('best') || b.includes('zero-iron')) {
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      }
+      if (b.includes('90%') || b.includes('85%') || b.includes('custom') || b.includes('free')) {
+        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      }
+      if (b.includes('80%') || b.includes('good')) {
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      }
+      if (b.includes('no sleeve') || b.includes('fixed') || b.includes('tailor')) {
+        return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+      }
+      return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+    }
+
+    function renderTabs() {
+      const tabsEl = document.getElementById('categoryTabs');
+      const allCount = appState.items.length;
+      const tabs = [
+        { id: 'All Items', label: `All Items (${allCount})` },
+        ...appState.categories.map(cat => ({
+          id: cat,
+          label: `${cat} (${appState.items.filter(i => i.category === cat).length})`
+        }))
+      ];
+
+      let html = tabs.map(t => {
+        const active = appState.activeTab === t.id;
+        return `<button onclick="selectTab('${t.id.replace(/'/g, "\'")}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+          active ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+        }">${t.label}</button>`;
+      }).join('');
+
+      html += `<button onclick="addNewCategory()" class="shrink-0 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium text-emerald-400 hover:bg-zinc-900 border border-dashed border-zinc-700 transition">+ Category</button>`;
+
+      const guideActive = appState.activeTab === 'Buying Guides';
+      html += `<button onclick="selectTab('Buying Guides')" class="shrink-0 whitespace-nowrap sm:ml-auto px-3.5 py-1.5 rounded-full text-xs font-semibold transition border ${
+        guideActive ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-zinc-900 text-emerald-400 border-emerald-500/40 hover:bg-zinc-800'
+      }">Buying Guides</button>`;
+
+      tabsEl.innerHTML = html;
+    }
+
+    function renderSubGroups(filteredByCat) {
+      const pillsEl = document.getElementById('subGroupPills');
+      const groups = ['All', ...new Set(filteredByCat.map(i => i.group))];
+      if (!groups.includes(appState.activeGroup)) {
+        appState.activeGroup = 'All';
+      }
+      pillsEl.innerHTML = groups.map(g => {
+        const active = appState.activeGroup === g;
+        return `<button onclick="selectGroup('${g.replace(/'/g, "\'")}')" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium transition ${
+          active ? 'bg-emerald-500 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+        }">${g}</button>`;
+      }).join('');
+    }
+
+    function renderApp() {
+      renderTabs();
+      const shoppingView = document.getElementById('shoppingView');
+      const guidesView = document.getElementById('guidesView');
+
+      if (appState.activeTab === 'Buying Guides') {
+        shoppingView.classList.add('hidden');
+        guidesView.classList.remove('hidden');
+        renderGuides();
+        return;
+      }
+
+      guidesView.classList.add('hidden');
+      shoppingView.classList.remove('hidden');
+
+      const dealsBtn = document.getElementById('dealsOnlyBtn');
+      const dealsDot = document.getElementById('dealsDot');
+      if (appState.dealsOnly) {
+        dealsBtn.classList.add('border-emerald-500', 'text-emerald-300');
+        dealsDot.classList.replace('bg-zinc-500', 'bg-emerald-400');
+      } else {
+        dealsBtn.classList.remove('border-emerald-500', 'text-emerald-300');
+        dealsDot.classList.replace('bg-emerald-400', 'bg-zinc-500');
+      }
+
+      const catItems = appState.activeTab === 'All Items'
+        ? appState.items
+        : appState.items.filter(i => i.category === appState.activeTab);
+
+      renderSubGroups(catItems);
+
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const visibleItems = catItems.filter(item => {
+        if (appState.activeGroup !== 'All' && item.group !== appState.activeGroup) return false;
+        if (appState.dealsOnly && item.currentPrice > item.targetPrice) return false;
+        if (q) {
+          const hay = [item.name, item.store, item.group, ...(item.badges || [])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const container = document.getElementById('itemsContainer');
+      if (visibleItems.length === 0) {
+        container.innerHTML = `
+          <div class="border border-dashed border-zinc-800 rounded-2xl p-8 text-center space-y-3 bg-zinc-950/50">
+            <p class="text-sm font-semibold text-zinc-200">No items in "${appState.activeTab}" matching your filter</p>
+            <p class="text-xs text-zinc-500">Click "+ Add Item" to add clothes, kids' items, or bedsheets to track AUD prices.</p>
+            <button onclick="openItemModal()" class="bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-xs px-4 py-2 rounded-lg transition">+ Add Item</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Group items so Shirts are together and Trousers are together
+      const grouped = {};
+      visibleItems.forEach(item => {
+        if (!grouped[item.group]) grouped[item.group] = [];
+        grouped[item.group].push(item);
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([groupName, groupItems]) => `
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+              <span>${groupName}</span>
+              <span class="bg-zinc-900 border border-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full text-[10px]">${groupItems.length}</span>
+            </h2>
+            <button onclick="openItemModal('${groupName.replace(/'/g, "\'")}')" class="text-[11px] text-emerald-400 hover:underline">+ Add to ${groupName}</button>
+          </div>
+          <div class="space-y-2.5">
+            ${groupItems.map(item => renderItemCard(item)).join('')}
+          </div>
+        </section>
+      `).join('');
+    }
+
+    function renderItemCard(item) {
+      const isDeal = item.currentPrice <= item.targetPrice;
+      const badgesHtml = (item.badges || []).map(b =>
+        `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${getBadgeStyle(b)}">${b}</span>`
+      ).join('');
+
+      return `
+        <div onclick="openDetailsDrawer('${item.id}')" class="bg-[#121215] hover:bg-zinc-900/90 border ${isDeal ? 'border-emerald-500/40' : 'border-zinc-800/90'} rounded-xl p-3.5 transition cursor-pointer">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1.5 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm font-semibold text-white leading-snug">${item.name}</h3>
+                <span class="text-[11px] text-zinc-400">&bull; ${item.store}</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${badgesHtml}
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-800/70 shrink-0">
+              <div class="text-left sm:text-right">
+                <div class="flex items-center sm:justify-end gap-1.5">
+                  <span class="text-base font-bold ${isDeal ? 'text-emerald-400' : 'text-white'}">$${item.currentPrice.toFixed(2)}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase ${
+                    isDeal ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-800 text-zinc-400'
+                  }">${isDeal ? 'BUY' : 'WAIT'}</span>
+                </div>
+                <p class="text-[11px] text-zinc-500">Target: $${item.targetPrice.toFixed(2)}</p>
+              </div>
+
+              <div class="flex items-center gap-1.5" onclick="event.stopPropagation()">
+                <button onclick="openPriceModal('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium transition">Price</button>
+                <button onclick="openDetailsDrawer('${item.id}')" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-xs font-medium transition">Details</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGuides() {
+      const container = document.getElementById('guidesContainer');
+      container.innerHTML = appState.guides.map(g => `
+        <div class="bg-[#121215] border border-zinc-800 rounded-xl p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">${g.tag}</span>
+            <button onclick="deleteGuide('${g.id}')" class="text-zinc-500 hover:text-rose-400 text-xs">Delete</button>
+          </div>
+          <h3 class="text-sm font-bold text-white">${g.title}</h3>
+          <p class="text-xs text-zinc-300 leading-relaxed">${g.body}</p>
+        </div>
+      `).join('');
+    }
+
+    function selectTab(tab) {
+      appState.activeTab = tab;
+      appState.activeGroup = 'All';
+      saveState(appState);
+      renderApp();
+    }
+
+    function selectGroup(group) {
+      appState.activeGroup = group;
+      saveState(appState);
+      renderApp();
+    }
+
+    function toggleDealsOnly() {
+      appState.dealsOnly = !appState.dealsOnly;
+      saveState(appState);
+      renderApp();
+    }
+
+    function addNewCategory() {
+      const name = prompt('Enter new category name (e.g., Kids School, Kitchen):');
+      if (!name || !name.trim()) return;
+      const clean = name.trim();
+      if (!appState.categories.includes(clean)) {
+        appState.categories.push(clean);
+      }
+      appState.activeTab = clean;
+      saveState(appState);
+      renderApp();
+    }
+
+    // Details Slide-Over Drawer
+    function openDetailsDrawer(id) {
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+      const isDeal = item.currentPrice <= item.targetPrice;
+
+      const historyRows = (item.history || []).slice().reverse().map(h => `
+        <div class="flex justify-between text-xs py-1.5 border-b border-zinc-800/70">
+          <span class="text-zinc-400">${h.date}</span>
+          <span class="font-semibold text-zinc-200">$${Number(h.price).toFixed(2)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('detailsDrawerContent').innerHTML = `
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 text-xs text-zinc-400">
+            <span>${item.category}</span> &rsaquo; <span>${item.group}</span>
+          </div>
+          <h2 class="text-base font-bold text-white">${item.name}</h2>
+          <p class="text-xs text-zinc-400">Store: <span class="text-zinc-200">${item.store}</span> &bull; Size: <span class="text-zinc-200">${item.size || 'Standard'}</span></p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${(item.badges || []).map(b => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium border ${getBadgeStyle(b)}">${b}</span>`).join('')}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl p-3.5">
+          <div>
+            <p class="text-[11px] text-zinc-400">Current Price</p>
+            <p class="text-lg font-bold ${isDeal ? 'text-emerald-400' : 'text-white'}">$${item.currentPrice.toFixed(2)}</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-zinc-400">Target Buy Price</p>
+            <p class="text-lg font-bold text-zinc-200">$${item.targetPrice.toFixed(2)}</p>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Fabric, Fit &amp; Alteration Notes</h4>
+          <p class="text-xs text-zinc-300 leading-relaxed bg-zinc-900/50 border border-zinc-800/80 rounded-xl p-3.5">
+            ${item.notes || 'No detailed notes added yet.'}
+          </p>
+        </div>
+
+        ${item.url ? `
+          <a href="${item.url}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-emerald-400 text-xs font-semibold transition">
+            Open Store Page &nearr;
+          </a>
+        ` : ''}
+
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Price History (AUD)</h4>
+          <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl px-3.5 py-1">
+            ${historyRows || '<p class="text-xs text-zinc-500 py-2">No price checks recorded yet.</p>'}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-2 border-t border-zinc-800">
+          <button onclick="closeDetailsDrawer(); openPriceModal('${item.id}')" class="flex-1 py-2 rounded-lg bg-emerald-500 text-zinc-950 font-semibold text-xs">Update Price</button>
+          <button onclick="closeDetailsDrawer(); openItemModal(null, '${item.id}')" class="px-3.5 py-2 rounded-lg bg-zinc-800 text-zinc-200 text-xs">Edit</button>
+          <button onclick="deleteItem('${item.id}')" class="px-3.5 py-2 rounded-lg bg-zinc-900 border border-rose-500/30 text-rose-400 text-xs">Delete</button>
+        </div>
+      `;
+
+      document.getElementById('detailsDrawerBackdrop').classList.remove('hidden');
+      document.getElementById('detailsDrawer').classList.remove('hidden');
+    }
+
+    function closeDetailsDrawer() {
+      document.getElementById('detailsDrawerBackdrop').classList.add('hidden');
+      document.getElementById('detailsDrawer').classList.add('hidden');
+    }
+
+    // Add / Edit Item Modal
+    function openItemModal(defaultGroup = null, editId = null) {
+      const catSelect = document.getElementById('fCategory');
+      catSelect.innerHTML = appState.categories.map(c => `<option value="${c}">${c}</option>`).join('');
+
+      if (editId) {
+        const item = appState.items.find(i => i.id === editId);
+        document.getElementById('itemModalTitle').textContent = 'Edit Item';
+        document.getElementById('editItemId').value = item.id;
+        document.getElementById('fName').value = item.name;
+        catSelect.value = item.category;
+        document.getElementById('fGroup').value = item.group;
+        document.getElementById('fStore').value = item.store;
+        document.getElementById('fSize').value = item.size || '';
+        document.getElementById('fCurrent').value = item.currentPrice;
+        document.getElementById('fTarget').value = item.targetPrice;
+        document.getElementById('fBadges').value = (item.badges || []).join(', ');
+        document.getElementById('fUrl').value = item.url || '';
+        document.getElementById('fNotes').value = item.notes || '';
+      } else {
+        document.getElementById('itemModalTitle').textContent = 'Add Tracked Item';
+        document.getElementById('itemForm').reset();
+        document.getElementById('editItemId').value = '';
+        if (appState.categories.includes(appState.activeTab)) {
+          catSelect.value = appState.activeTab;
+        }
+        if (defaultGroup) {
+          document.getElementById('fGroup').value = defaultGroup;
+        }
+      }
+      document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+      document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    function saveItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('editItemId').value;
+      const current = parseFloat(document.getElementById('fCurrent').value);
+      const target = parseFloat(document.getElementById('fTarget').value);
+      const badges = document.getElementById('fBadges').value
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const today = new Date().toISOString().slice(0, 10);
+
+      if (id) {
+        const idx = appState.items.findIndex(i => i.id === id);
+        if (idx > -1) {
+          const prev = appState.items[idx];
+          const history = prev.currentPrice !== current
+            ? [...(prev.history || []), { date: today, price: current }]
+            : prev.history;
+          appState.items[idx] = {
+            ...prev,
+            name: document.getElementById('fName').value.trim(),
+            category: document.getElementById('fCategory').value,
+            group: document.getElementById('fGroup').value.trim(),
+            store: document.getElementById('fStore').value.trim(),
+            size: document.getElementById('fSize').value.trim(),
+            currentPrice: current,
+            targetPrice: target,
+            badges,
+            url: document.getElementById('fUrl').value.trim(),
+            notes: document.getElementById('fNotes').value.trim(),
+            history
+          };
+        }
+      } else {
+        appState.items.push({
+          id: 'item-' + Date.now(),
+          name: document.getElementById('fName').value.trim(),
+          category: document.getElementById('fCategory').value,
+          group: document.getElementById('fGroup').value.trim(),
+          store: document.getElementById('fStore').value.trim(),
+          size: document.getElementById('fSize').value.trim(),
+          currentPrice: current,
+          targetPrice: target,
+          badges,
+          url: document.getElementById('fUrl').value.trim(),
+          notes: document.getElementById('fNotes').value.trim(),
+          history: [{ date: today, price: current }]
+        });
+      }
+
+      saveState(appState);
+      closeItemModal();
+      renderApp();
+    }
+
+    function deleteItem(id) {
+      if (!confirm('Remove this item from your tracker?')) return;
+      appState.items = appState.items.filter(i => i.id !== id);
+      saveState(appState);
+      closeDetailsDrawer();
+      renderApp();
+    }
+
+    // Price Modal
+    function openPriceModal(id) {
+      const item = appState.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('priceItemId').value = item.id;
+      document.getElementById('priceItemName').textContent = item.name;
+      document.getElementById('newPriceInput').value = item.currentPrice.toFixed(2);
+      document.getElementById('priceModal').classList.remove('hidden');
+    }
+
+    function closePriceModal() {
+      document.getElementById('priceModal').classList.add('hidden');
+    }
+
+    function submitPriceUpdate(e) {
+      e.preventDefault();
+      const id = document.getElementById('priceItemId').value;
+      const newPrice = parseFloat(document.getElementById('newPriceInput').value);
+      const item = appState.items.find(i => i.id === id);
+      if (item && !isNaN(newPrice)) {
+        item.currentPrice = newPrice;
+        const today = new Date().toISOString().slice(0, 10);
+        item.history = [...(item.history || []), { date: today, price: newPrice }];
+        saveState(appState);
+      }
+      closePriceModal();
+      renderApp();
+    }
+
+    // Guide Modal
+    function openGuideModal() {
+      document.getElementById('guideModal').classList.remove('hidden');
+    }
+    function closeGuideModal() {
+      document.getElementById('guideModal').classList.add('hidden');
+    }
+    function saveGuide(e) {
+      e.preventDefault();
+      appState.guides.unshift({
+        id: 'g-' + Date.now(),
+        tag: document.getElementById('gTag').value.trim(),
+        title: document.getElementById('gTitle').value.trim(),
+        body: document.getElementById('gBody').value.trim()
+      });
+      saveState(appState);
+      closeGuideModal();
+      renderGuides();
+    }
+    function deleteGuide(id) {
+      if (!confirm('Delete this guide note?')) return;
+      appState.guides = appState.guides.filter(g => g.id !== id);
+      saveState(appState);
+      renderGuides();
+    }
+
+    // Tools Dropdown & Import/Export
+    function toggleToolsMenu(e) {
+      e.stopPropagation();
+      document.getElementById('toolsMenu').classList.toggle('hidden');
+    }
+    document.addEventListener('click', () => {
+      document.getElementById('toolsMenu').classList.add('hidden');
+    });
+
+    function exportCSV() {
+      const headers = ['Category', 'Group', 'Name', 'Store', 'Size', 'CurrentPrice_AUD', 'TargetPrice_AUD', 'Badges', 'Notes'];
+      const rows = appState.items.map(i => [
+        i.category, i.group, i.name, i.store, i.size || '', i.currentPrice, i.targetPrice, (i.badges || []).join('; '), i.notes || ''
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      downloadFile([headers.join(','), ...rows].join('\n'), 'wardrobe_home_tracker.csv', 'text/csv');
+    }
+
+    function exportJSON() {
+      downloadFile(JSON.stringify(appState, null, 2), 'wardrobe_home_backup.json', 'application/json');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed && Array.isArray(parsed.items)) {
+            appState = parsed;
+            saveState(appState);
+            renderApp();
+            alert('Backup imported successfully.');
+          }
+        } catch (err) {
+          alert('Invalid JSON backup file.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDefaults() {
+      if (!confirm('Reset all items and guides back to defaults?')) return;
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      saveState(appState);
+      renderApp();
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    renderApp();
+  </script>
+</body>
+</html>
