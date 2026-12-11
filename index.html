@@ -233,7 +233,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'wardrobe_home_tracker_v3';
+    const STORAGE_KEY = 'wardrobe_home_tracker_v4';
     let memoryFallback = null;
 
     const DEFAULT_STATE = {
@@ -361,6 +361,38 @@
             { date: '2026-11-26', price: 129.00 },
             { date: '2026-12-10', price: 119.00 }
           ]
+        },
+        {
+          id: 'jn-1',
+          name: "Country Road Men's Australian Cotton Straight Leg Jean",
+          category: 'My Clothes',
+          group: 'Jeans',
+          store: 'Country Road / Myer / THE ICONIC',
+          size: 'Waist 28 (Regular Straight)',
+          currentPrice: 159.00,
+          targetPrice: 79.00,
+          badges: ['95% Non-Iron Stretch', 'Casual Only', 'Regular Straight'],
+          url: 'https://www.countryroad.com.au/',
+          notes: '98% Australian Cotton / 2% Elastane. Top pick for non-iron casual straight jeans—the 2% elastane lets wash folds drop out smoothly on the line without bagging at the knees or feeling wide. Blue Black Denim shade often drops to ~$69.95 on sale.',
+          history: [
+            { date: '2026-12-11', price: 159.00 }
+          ]
+        },
+        {
+          id: 'jn-2',
+          name: "Levi's Men's 505 Regular Fit Stretch Jeans",
+          category: 'My Clothes',
+          group: 'Jeans',
+          store: 'Levi’s AU / Amazon AU / Target',
+          size: 'Waist 28 (Regular Straight)',
+          currentPrice: 95.80,
+          targetPrice: 69.95,
+          badges: ['90% Non-Iron Stretch', 'Casual Only', 'Regular Straight'],
+          url: 'https://www.levis.com.au/',
+          notes: '99% Cotton / 1% Elastane. Classic non-baggy regular straight silhouette with zip fly and roomy thigh. Thicker traditional denim feel than Country Road—give a firm shake while damp before line-drying so it dries crease-free without ironing.',
+          history: [
+            { date: '2026-12-11', price: 95.80 }
+          ]
         }
       ],
       guides: [
@@ -387,6 +419,12 @@
           tag: 'AU Price Cycles',
           title: 'When to Hit Buy in Australia',
           body: 'Uniqlo rotates limited-time offers ($10 off shirts/pants) every Thursday morning. Charles Tyrwhitt multi-buy promos drop shirts to ~$54.95 AUD. Myer discounts Van Heusen shirts and travel trousers by 30-40% roughly every 3-4 weeks.'
+        },
+        {
+          id: 'g-5',
+          tag: 'Casual Jeans',
+          title: 'Non-Iron Regular Straight Jeans (No Baggy Fit)',
+          body: 'For casual weekend jeans that skip ironing without looking baggy, choose 1–2% elastane regular straight cuts: Country Road Australian Cotton Straight Leg (98% Cotton / 2% Elastane) hangs flattest with minimal post-wash creasing, while Levi’s 505 Regular Stretch (99% Cotton / 1% Elastane) gives a sturdier classic denim feel.'
         }
       ]
     };
