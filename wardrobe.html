@@ -926,9 +926,7 @@
       const updatedDefault = JSON.stringify(appState, null, 6);
       const src = document.documentElement.outerHTML;
       const startMarker = 'const DEFAULT_STATE = ';
-      const endMarker = ';
-
-    function loadState()';
+      const endMarker = ';\n\n    function loadState()';
       const sIdx = src.indexOf(startMarker);
       const eIdx = src.indexOf(endMarker);
       let finalHtml = '<!DOCTYPE html>\n' + src;
