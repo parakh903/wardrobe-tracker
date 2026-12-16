@@ -410,6 +410,70 @@
           history: [
             { date: '2026-12-11', price: 59.90 }
           ]
+        },
+        {
+          id: 'sg-1',
+          name: 'Cancer Council Burleigh Sunglasses — Black (TCC1504013)',
+          category: 'My Clothes',
+          group: 'Sunglasses',
+          store: 'Cancer Council Shop / Myer / Priceline',
+          size: 'Extra Large (63mm Lens / 16mm Bridge / 138mm Temple)',
+          currentPrice: 49.95,
+          targetPrice: 39.95,
+          badges: ['Cat 3 Polarised', 'UV400 Driving', 'Wrap Side Coverage'],
+          url: 'https://www.cancercouncilshop.org.au/products/burleigh-sunglasses-black',
+          notes: 'Smoke polarised Category 3 lens with UV400 protection (AS/NZS 1067.1:2016) and sports wrap frame for side light blocking. Listed as Extra Large (63mm lens width)—verify fit in store before committing.',
+          history: [
+            { date: '2026-12-16', price: 49.95 }
+          ]
+        },
+        {
+          id: 'sg-2',
+          name: 'Cancer Council Burrundie Sunglasses — Matte Black',
+          category: 'My Clothes',
+          group: 'Sunglasses',
+          store: 'Priceline / Autobarn / Just Sunnies',
+          size: 'Smaller / Closer Fit',
+          currentPrice: 34.95,
+          targetPrice: 27.95,
+          badges: ['Cat 3 Polarised', 'Smoke Lens', 'Closer Fit Option'],
+          url: 'https://www.priceline.com.au/',
+          notes: 'Smoke polarised Category 3 lens in a smaller matte black frame—good in-store fit comparison if the 63mm Burleigh feels too wide.',
+          history: [
+            { date: '2026-12-16', price: 34.95 }
+          ]
+        },
+        {
+          id: 'sg-3',
+          name: "Cancer Council Men's Arltunga Sunglasses — Black",
+          category: 'My Clothes',
+          group: 'Sunglasses',
+          store: 'Harris Scarfe / Cancer Council Shop',
+          size: 'Standard Rectangular',
+          currentPrice: 34.95,
+          targetPrice: 27.95,
+          badges: ['Cat 3 Polarised', 'Smoke Lens', 'Rectangular Option'],
+          url: 'https://www.cancercouncilshop.org.au/',
+          notes: 'Rectangular black frame with smoke polarised lenses and subtle metal temple decals—alternative to test alongside wrap frames.',
+          history: [
+            { date: '2026-12-16', price: 34.95 }
+          ]
+        },
+        {
+          id: 'sg-4',
+          name: 'Solarized Wrap Comfort Sunglasses — Matte Black',
+          category: 'My Clothes',
+          group: 'Sunglasses',
+          store: 'Priceline / Autobarn / Harris Scarfe',
+          size: 'Wrap Comfort Fit',
+          currentPrice: 14.96,
+          targetPrice: 14.96,
+          badges: ['Cat 3 Polarised', 'UV400 Driving', 'Wrap Side Coverage'],
+          url: 'https://www.priceline.com.au/product/185112/solarized-wrap-comfort-sunglasses-matte-black-1-pair',
+          notes: 'Matte black wrap-around frame with smoke mono polarised lenses and UV400 protection. Confirm Category 3 and polarised details on the AS/NZS 1067.1 swing tag and test temple comfort/side visibility in store.',
+          history: [
+            { date: '2026-12-16', price: 14.96 }
+          ]
         }
       ],
       guides: [
@@ -467,13 +531,13 @@
 
     function getBadgeStyle(badge) {
       const b = badge.toLowerCase();
-      if (b.includes('100%') || b.includes('best') || b.includes('zero-iron')) {
+      if (b.includes('100%') || b.includes('best') || b.includes('zero-iron') || b.includes('cat 3') || b.includes('polarised')) {
         return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
       }
-      if (b.includes('90%') || b.includes('85%') || b.includes('custom') || b.includes('free')) {
+      if (b.includes('90%') || b.includes('85%') || b.includes('custom') || b.includes('free') || b.includes('uv400') || b.includes('wrap')) {
         return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
       }
-      if (b.includes('80%') || b.includes('good')) {
+      if (b.includes('80%') || b.includes('good') || b.includes('smoke')) {
         return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
       }
       if (b.includes('no sleeve') || b.includes('fixed') || b.includes('tailor')) {
@@ -495,7 +559,7 @@
 
       let html = tabs.map(t => {
         const active = appState.activeTab === t.id;
-        return `<button onclick="selectTab('${t.id.replace(/'/g, "\'")}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+        return `<button onclick="selectTab('${t.id.replace(/'/g, "'")}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
           active ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
         }">${t.label}</button>`;
       }).join('');
@@ -518,7 +582,7 @@
       }
       pillsEl.innerHTML = groups.map(g => {
         const active = appState.activeGroup === g;
-        return `<button onclick="selectGroup('${g.replace(/'/g, "\'")}')" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium transition ${
+        return `<button onclick="selectGroup('${g.replace(/'/g, "'")}')" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium transition ${
           active ? 'bg-emerald-500 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
         }">${g}</button>`;
       }).join('');
@@ -578,7 +642,6 @@
         return;
       }
 
-      // Group items so Shirts are together and Trousers are together
       const grouped = {};
       visibleItems.forEach(item => {
         if (!grouped[item.group]) grouped[item.group] = [];
@@ -592,7 +655,7 @@
               <span>${groupName}</span>
               <span class="bg-zinc-900 border border-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full text-[10px]">${groupItems.length}</span>
             </h2>
-            <button onclick="openItemModal('${groupName.replace(/'/g, "\'")}')" class="text-[11px] text-emerald-400 hover:underline">+ Add to ${groupName}</button>
+            <button onclick="openItemModal('${groupName.replace(/'/g, "'")}')" class="text-[11px] text-emerald-400 hover:underline">+ Add to ${groupName}</button>
           </div>
           <div class="space-y-2.5">
             ${groupItems.map(item => renderItemCard(item)).join('')}
@@ -686,7 +749,6 @@
       renderApp();
     }
 
-    // Details Slide-Over Drawer
     function openDetailsDrawer(id) {
       const item = appState.items.find(i => i.id === id);
       if (!item) return;
@@ -758,7 +820,6 @@
       document.getElementById('detailsDrawer').classList.add('hidden');
     }
 
-    // Add / Edit Item Modal
     function openItemModal(defaultGroup = null, editId = null) {
       const catSelect = document.getElementById('fCategory');
       catSelect.innerHTML = appState.categories.map(c => `<option value="${c}">${c}</option>`).join('');
@@ -858,7 +919,6 @@
       renderApp();
     }
 
-    // Price Modal
     function openPriceModal(id) {
       const item = appState.items.find(i => i.id === id);
       if (!item) return;
@@ -887,7 +947,6 @@
       renderApp();
     }
 
-    // Guide Modal
     function openGuideModal() {
       document.getElementById('guideModal').classList.remove('hidden');
     }
@@ -913,7 +972,6 @@
       renderGuides();
     }
 
-    // Tools Dropdown & Import/Export
     function toggleToolsMenu(e) {
       e.stopPropagation();
       document.getElementById('toolsMenu').classList.toggle('hidden');
@@ -926,12 +984,16 @@
       const updatedDefault = JSON.stringify(appState, null, 6);
       const src = document.documentElement.outerHTML;
       const startMarker = 'const DEFAULT_STATE = ';
-      const endMarker = ';\n\n    function loadState()';
+      const endMarker = ';
+
+    function loadState()';
       const sIdx = src.indexOf(startMarker);
       const eIdx = src.indexOf(endMarker);
-      let finalHtml = '<!DOCTYPE html>\n' + src;
+      let finalHtml = '<!DOCTYPE html>
+' + src;
       if (sIdx !== -1 && eIdx !== -1) {
-        finalHtml = '<!DOCTYPE html>\n' + src.slice(0, sIdx + startMarker.length) + updatedDefault + src.slice(eIdx);
+        finalHtml = '<!DOCTYPE html>
+' + src.slice(0, sIdx + startMarker.length) + updatedDefault + src.slice(eIdx);
       }
       downloadFile(finalHtml, 'wardrobe.html', 'text/html');
     }
@@ -941,7 +1003,8 @@
       const rows = appState.items.map(i => [
         i.category, i.group, i.name, i.store, i.size || '', i.currentPrice, i.targetPrice, (i.badges || []).join('; '), i.notes || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-      downloadFile([headers.join(','), ...rows].join('\n'), 'wardrobe_home_tracker.csv', 'text/csv');
+      downloadFile([headers.join(','), ...rows].join('
+'), 'wardrobe_home_tracker.csv', 'text/csv');
     }
 
     function exportJSON() {
