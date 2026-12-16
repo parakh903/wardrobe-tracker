@@ -1001,16 +1001,12 @@
       const updatedDefault = JSON.stringify(appState, null, 6);
       const src = document.documentElement.outerHTML;
       const startMarker = 'const DEFAULT_STATE = ';
-      const endMarker = ';
-
-    function loadState()';
+      const endMarker = ';\n\n    function loadState()';
       const sIdx = src.indexOf(startMarker);
       const eIdx = src.indexOf(endMarker);
-      let finalHtml = '<!DOCTYPE html>
-' + src;
+      let finalHtml = '<!DOCTYPE html>\n' + src;
       if (sIdx !== -1 && eIdx !== -1) {
-        finalHtml = '<!DOCTYPE html>
-' + src.slice(0, sIdx + startMarker.length) + updatedDefault + src.slice(eIdx);
+        finalHtml = '<!DOCTYPE html>\n' + src.slice(0, sIdx + startMarker.length) + updatedDefault + src.slice(eIdx);
       }
       downloadFile(finalHtml, 'wardrobe.html', 'text/html');
     }
@@ -1020,8 +1016,7 @@
       const rows = appState.items.map(i => [
         i.category, i.group, i.name, i.store, i.size || '', i.currentPrice, i.targetPrice, (i.badges || []).join('; '), i.notes || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-      downloadFile([headers.join(','), ...rows].join('
-'), 'wardrobe_home_tracker.csv', 'text/csv');
+      downloadFile([headers.join(','), ...rows].join('\n'), 'wardrobe_home_tracker.csv', 'text/csv');
     }
 
     function exportJSON() {
