@@ -475,6 +475,23 @@
             { date: '2026-12-16', price: 14.96 }
           ]
         }
+     ,
+        {
+          id: 'ts-1',
+          name: 'UNIQLO U AIRism Cotton Crew Neck Long Sleeve T-Shirt — Black',
+          category: 'My Clothes',
+          group: 'T-Shirts',
+          store: 'Uniqlo AU (Parramatta)',
+          size: 'Small',
+          currentPrice: 29.90,
+          targetPrice: 24.90,
+          badges: ['53% Cotton / 47% Poly', 'Full Sleeves', 'Smooth Knit'],
+          url: 'https://www.uniqlo.com/au/en/',
+          notes: 'Smooth cotton-blend full-sleeve crew neck tee in Black, Size Small. Lower creasing and lighter feel than thick pure cotton for everyday wear or layering.',
+          history: [
+            { date: '2026-12-16', price: 29.90 }
+          ]
+        }
       ],
       guides: [
         {
@@ -559,7 +576,7 @@
 
       let html = tabs.map(t => {
         const active = appState.activeTab === t.id;
-        return `<button onclick="selectTab('${t.id.replace(/'/g, "'")}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
+        return `<button onclick="selectTab('${t.id.replace(/'/g, "\\'")}')" class="shrink-0 whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${
           active ? 'bg-zinc-100 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
         }">${t.label}</button>`;
       }).join('');
@@ -582,7 +599,7 @@
       }
       pillsEl.innerHTML = groups.map(g => {
         const active = appState.activeGroup === g;
-        return `<button onclick="selectGroup('${g.replace(/'/g, "'")}')" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium transition ${
+        return `<button onclick="selectGroup('${g.replace(/'/g, "\\'")}')" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-medium transition ${
           active ? 'bg-emerald-500 text-zinc-950 font-semibold' : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
         }">${g}</button>`;
       }).join('');
@@ -655,7 +672,7 @@
               <span>${groupName}</span>
               <span class="bg-zinc-900 border border-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full text-[10px]">${groupItems.length}</span>
             </h2>
-            <button onclick="openItemModal('${groupName.replace(/'/g, "'")}')" class="text-[11px] text-emerald-400 hover:underline">+ Add to ${groupName}</button>
+            <button onclick="openItemModal('${groupName.replace(/'/g, "\\'")}')" class="text-[11px] text-emerald-400 hover:underline">+ Add to ${groupName}</button>
           </div>
           <div class="space-y-2.5">
             ${groupItems.map(item => renderItemCard(item)).join('')}
