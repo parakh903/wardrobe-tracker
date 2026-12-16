@@ -81,6 +81,16 @@
         </div>
       </div>
 
+      <!-- Tag Colour Legend -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-zinc-400 mb-3 px-1">
+        <span class="font-medium text-zinc-500">Tag Key:</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Top Pick / Zero-Iron / Free Hem / Polarised</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span>85–90% Care / Custom / UV400 / Fit</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-violet-400"></span>Fabric Blend</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span>80% Care / Casual / Cut</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Fixed / Tailor Needed</span>
+      </div>
+
       <!-- Grouped Item Sections -->
       <div id="itemsContainer" class="space-y-6">
         <!-- Populated by JS -->
@@ -514,20 +524,63 @@
     let appState = loadState();
 
     function getBadgeStyle(badge) {
-      const b = badge.toLowerCase();
-      if (b.includes('100%') || b.includes('best') || b.includes('zero-iron') || b.includes('cat 3') || b.includes('polarised')) {
-        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-      }
-      if (b.includes('90%') || b.includes('85%') || b.includes('custom') || b.includes('free') || b.includes('uv400') || b.includes('wrap')) {
-        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
-      }
-      if (b.includes('80%') || b.includes('good') || b.includes('smoke')) {
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
-      }
+      const b = String(badge || '').toLowerCase().trim();
+
+      // 1. Rose: Fixed/non-alterable limits or paid external tailoring required
       if (b.includes('no sleeve') || b.includes('fixed') || b.includes('tailor')) {
         return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
       }
-      return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+
+      // 2. Emerald: Top picks, 95-100% non-iron/zero-iron, free store hemming, Cat 3 / polarised
+      if (
+        b.includes('100%') ||
+        b.includes('95%') ||
+        b.includes('zero-iron') ||
+        b.startsWith('best ') ||
+        b.includes('free ') ||
+        b.includes('cat 3') ||
+        b.includes('polarised')
+      ) {
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+      }
+
+      // 3. Sky: Strong care (85-90%), custom fit, UV400, wrap coverage, full sleeves, smooth knit, AU fit
+      if (
+        b.includes('90%') ||
+        b.includes('85%') ||
+        b.includes('custom') ||
+        b.includes('uv400') ||
+        b.includes('wrap') ||
+        b.includes('full sleeves') ||
+        b.includes('smooth knit') ||
+        b.includes('au store fit')
+      ) {
+        return 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+      }
+
+      // 4. Amber: Moderate care (80%), good/casual options, cut/creases
+      if (
+        b.includes('80%') ||
+        b.startsWith('good ') ||
+        b.includes('casual') ||
+        b.includes('straight') ||
+        b.includes('press creases')
+      ) {
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+      }
+
+      // 5. Violet: Fabric blend / material composition tags
+      if (
+        b.includes('cotton') ||
+        b.includes('poly') ||
+        b.includes('wool') ||
+        b.includes('elastane')
+      ) {
+        return 'bg-violet-500/15 text-violet-300 border-violet-500/30';
+      }
+
+      // 6. Neutral Zinc fallback for any custom user tags
+      return 'bg-zinc-800/90 text-zinc-300 border-zinc-700';
     }
 
     function renderTabs() {
