@@ -47,7 +47,7 @@
               <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
             </label>
             <div class="border-t border-zinc-800 my-1"></div>
-            <button onclick="resetDefaults()" class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-rose-400">Reset Default Items</button>
+            <button onclick="resetDefaults()" class="w-full text-left px-3.5 py-2 hover:bg-zinc-800 text-rose-400">Refresh from File Defaults</button>
           </div>
         </div>
       </div>
@@ -247,7 +247,10 @@
     const STORAGE_KEY = 'wardrobe_home_tracker_v5';
     let memoryFallback = null;
 
+    const DATA_VERSION = '2026-12-17-v8';
+
     const DEFAULT_STATE = {
+      dataVersion: DATA_VERSION,
       categories: ['My Clothes', 'Family Clothes', 'Home & Bedding'],
       activeTab: 'My Clothes',
       activeGroup: 'All',
@@ -512,7 +515,25 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          // Auto-sync whenever a newer HTML file version is uploaded
+          if (parsed.dataVersion !== DATA_VERSION) {
+            const customItems = (parsed.items || []).filter(
+              p => !DEFAULT_STATE.items.some(d => d.id === p.id)
+            );
+            const merged = {
+              ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+              activeTab: parsed.activeTab || DEFAULT_STATE.activeTab,
+              activeGroup: parsed.activeGroup || DEFAULT_STATE.activeGroup,
+              dealsOnly: !!parsed.dealsOnly,
+              items: [...JSON.parse(JSON.stringify(DEFAULT_STATE.items)), ...customItems]
+            };
+            saveState(merged);
+            return merged;
+          }
+          return parsed;
+        }
       } catch (e) {}
       if (memoryFallback) return memoryFallback;
       memoryFallback = JSON.parse(JSON.stringify(DEFAULT_STATE));
@@ -791,6 +812,60 @@
       renderApp();
     }
 
+    function renderPriceChart(history, targetPrice) {
+      if (!history || history.length === 0) {
+        return '<p class="text-xs text-zinc-500 py-2">No price history yet.</p>';
+      }
+      const w = 360;
+      const h = 140;
+      const padL = 44;
+      const padR = 16;
+      const padT = 18;
+      const padB = 26;
+
+      const prices = history.map(d => Number(d.price));
+      const allVals = [...prices, Number(targetPrice)];
+      let minVal = Math.min(...allVals);
+      let maxVal = Math.max(...allVals);
+      const span = maxVal - minVal || 10;
+      minVal = Math.max(0, minVal - span * 0.2);
+      maxVal = maxVal + span * 0.2;
+
+      const xFor = i => history.length === 1
+        ? padL + (w - padL - padR) / 2
+        : padL + (i / (history.length - 1)) * (w - padL - padR);
+      const yFor = val => padT + (1 - (val - minVal) / (maxVal - minVal)) * (h - padT - padB);
+
+      const targetY = yFor(Number(targetPrice));
+      const points = history.map((d, i) => ({ x: xFor(i), y: yFor(Number(d.price)), price: Number(d.price), date: d.date }));
+      const polyline = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+      const area = history.length > 1
+        ? `M ${points[0].x.toFixed(1)},${(h - padB).toFixed(1)} L ` + points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' L ') + ` L ${points[points.length - 1].x.toFixed(1)},${(h - padB).toFixed(1)} Z`
+        : '';
+
+      const dotsHtml = points.map((p, i) => {
+        const isHit = p.price <= Number(targetPrice);
+        const labelShort = p.date.slice(5); // MM-DD
+        return `
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="${isHit ? '#34d399' : '#f4f4f5'}" stroke="#09090b" stroke-width="1.5" />
+          <text x="${p.x.toFixed(1)}" y="${(p.y - 8).toFixed(1)}" text-anchor="middle" font-size="9" fill="${isHit ? '#6ee7b7' : '#d4d4d8'}" font-weight="600">$${p.price.toFixed(0)}</text>
+          <text x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="middle" font-size="9" fill="#71717a">${labelShort}</text>
+        `;
+      }).join('');
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-1">
+          <!-- Target line -->
+          <line x1="${padL}" y1="${targetY.toFixed(1)}" x2="${w - padR}" y2="${targetY.toFixed(1)}" stroke="#10b981" stroke-width="1" stroke-dasharray="4 3" opacity="0.8" />
+          <text x="${padL - 4}" y="${(targetY + 3).toFixed(1)}" text-anchor="end" font-size="9" fill="#34d399">$${Number(targetPrice).toFixed(0)}</text>
+          <text x="${w - padR}" y="${Math.max(10, targetY - 4).toFixed(1)}" text-anchor="end" font-size="8" fill="#34d399" opacity="0.9">Target</text>
+          ${area ? `<path d="${area}" fill="#10b981" fill-opacity="0.10" />` : ''}
+          ${history.length > 1 ? `<polyline fill="none" stroke="#a1a1aa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${polyline}" />` : ''}
+          ${dotsHtml}
+        </svg>
+      `;
+    }
+
     function openDetailsDrawer(id) {
       const item = appState.items.find(i => i.id === id);
       if (!item) return;
@@ -839,8 +914,9 @@
           </a>
         ` : ''}
 
-        <div class="space-y-1.5">
+        <div class="space-y-2">
           <h4 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Price History (AUD)</h4>
+          ${renderPriceChart(item.history || [], item.targetPrice)}
           <div class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl px-3.5 py-1">
             ${historyRows || '<p class="text-xs text-zinc-500 py-2">No price checks recorded yet.</p>'}
           </div>
@@ -1069,7 +1145,7 @@
     }
 
     function resetDefaults() {
-      if (!confirm('Reset all items and guides back to defaults?')) return;
+      if (!confirm('Refresh all items and guides from the latest uploaded file defaults?')) return;
       appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
       saveState(appState);
       renderApp();
